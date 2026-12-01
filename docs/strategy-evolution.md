@@ -1,0 +1,16 @@
+# Strategy evolution v0.1
+
+Requires the v0.1 source import and reversion challengers (PR #6). Run `python -m unittest -v test_evolution_lab` and `python evolution_lab.py --out results_evolution_demo`. Every run creates a fresh directory. The CLI deliberately generates synthetic data only.
+
+## Algorithm
+Market labels use completed SPY closes, 100-day moving-average distance, 20-day return and annualized 20-day volatility. The volatility cutoff is the trailing 252-observation 75th percentile, excluding the current volatility observation, requiring 126 observations. High volatility takes precedence; bullish/bearish require >1.5%/<-1.5% distance plus matching return direction. Unknown warmup bars cannot satisfy a specialized regime. Entry filters use prior-close labels; existing positions retain the original exit rules.
+
+Three disjoint 200-session discovery windows follow 600 warmup sessions. Begin with 16 genomes across four families. Retain up to six by return minus half close drawdown, requiring six closed trades, no recorded halt and at most two per family. Retention is not qualification. Mutate one parameter (stop and target jointly) per survivor, and add one fresh exploration per family. All configurations retain the original long-only risk caps; ML disabled in this pilot. Record hashed identity, parent, and generation. Freeze finalists before opening the 300-session holdout, which is physically excluded from discovery input. Compare against cash and SPY at 10, 20, 30 bps per side. Output immutable input hash, frozen genome manifest, lineage, discovery/holdout tables and conditional regime returns.
+
+## Seed 707 result
+35 unique genomes, 46 discovery evaluations, 11 mutations, 6 finalists. All five local regression tests passed. At 10 bps per side, best return was the 60-day breakout mutation (stop 3%, target 6%, risk 1%): +9.956%, 7.084% close drawdown, Sharpe 0.950, 34 closed trades. Its parent: +8.163%, 4.144% drawdown. At 30 bps, child +7.337%, parent +1.033%. SPY +23.985% at 10 bps with 22.785% drawdown and Sharpe 0.993. None clears the original Sharpe >1 screen, and none is live-eligible. Reversion had no retained finalists on this seed, but exploration preserves all four families.
+
+Holdout prior-close labels: bullish 127, high volatility 117, bearish 36, sideways 20. The top breakout's conditional compounded daily returns were +9.003%, -1.673%, +0.068%, +2.521% respectively. These describe portfolio returns during labeled sessions, not trades independently initiated in each regime.
+
+## Remaining limitations
+One synthetic generator and seed; not evidence of market behavior. No statistical multiple-testing correction, exposure-matched benchmark or robust multi-regime selection yet. Narrow family caps and heuristic fitness are provisional; the latest discovery window alone determines retention. Inherited original simulator opening-halt limitation and adjusted-price accounting concerns remain. No automatic deployment, no broker access, and no adaptive real-time strategy scheduler. Retain frozen holdout results without retuning. Next: reconcile research and persistent simulators, audit real-market data, preregister real experiments and add robust out-of-sample evaluation. Do not merge until dependencies are imported.
