@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.metadata.json
+market_data*.csv
+results*/
+demo_results/
+real_dashboard.html
+dashboard.html
+*.tmp
