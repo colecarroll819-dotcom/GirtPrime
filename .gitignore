@@ -6,6 +6,10 @@ __pycache__/
 !.env.example
 *.pem
 *.key
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
 *.metadata.json
 market_data*.csv
 results*/
@@ -13,3 +17,22 @@ demo_results/
 real_dashboard.html
 dashboard.html
 *.tmp
+
+warehouse/
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Development artifacts and private collections
+.pytest_cache/
+.coverage
+htmlcov/
+collections/
+artifacts/
+*.csv
+*.sqlite3
+*.sqlite3-*
+
+# Runtime, target commitments, and account reports
+private/
+runtime/
