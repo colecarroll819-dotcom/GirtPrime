@@ -1,0 +1,56 @@
+name: Isolated home research worker smoke test
+on:
+  push:
+    branches: ['integration/v0.6']
+    paths: ['research_jobs/smoke.json']
+permissions:
+  contents: read
+concurrency:
+  group: girtprime-home-worker
+  cancel-in-progress: false
+jobs:
+  smoke:
+    runs-on: [self-hosted, linux, x64, girtprime-research]
+    timeout-minutes: 20
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m venv .worker-venv
+      - run: .worker-venv/bin/python -m pip install -r requirements.txt
+      - run: .worker-venv/bin/python -m unittest discover -q
+  receipt:
+    needs: smoke
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          SMOKE_RESULT: ${{ needs.smoke.result }}
+        with:
+          script: |
+            const path = 'research_reports/worker_status.json';
+            const branch = 'integration/v0.6';
+            const {owner, repo} = context.repo;
+            const receipt = {schema: 1, kind: 'offline_smoke', source_commit: context.sha,
+              run_id: context.runId, result: process.env.SMOKE_RESULT, completed_utc: new Date().toISOString(),
+              holdout_evaluated: false, broker_access: false};
+            let sha;
+            try {
+              const r = await github.rest.repos.getContent({owner, repo, path, ref: branch});
+              sha = r.data.sha;
+            } catch (e) { if (e.status !== 404) throw e; }
+            await github.rest.repos.createOrUpdateFileContents({owner, repo, path, branch,
+              message: 'Record isolated research worker smoke result',
+              content: Buffer.from(JSON.stringify(receipt, null, 2) + '\n').toString('base64'),
+              ...(sha ? {sha} : {})});
