@@ -74,3 +74,42 @@ def advance(state, cfg, bars, signals, day, *, liquidate=False):
     if not all(math.isfinite(v) for v in (cash,e,peak)) or cash<0 or e<0:
         raise ValueError('Accounting invariant failed')
     return State(cash,e,peak,halted,pos), fills
+
+
+def rebalance(cash, holdings, targets, opens, bps):
+    """Trade at the open toward target weights of opening equity; sells first, then buys.
+
+    Pure and long-only. ``targets`` maps symbol -> weight (total at most 1); a buy
+    spends weight x equity including its cost; anything not targeted is sold.
+    Returns (cash, holdings, fills).
+    """
+    if any(w < 0 for w in targets.values()) or sum(targets.values()) > 1 + 1e-9:
+        raise ValueError('Target weights must be non-negative and total at most 1')
+    cost = bps / 10000
+    held = {s: float(q) for s, q in holdings.items() if q > 0}
+    equity = cash + sum(q * opens[s] for s, q in held.items())
+    fills = []
+    for s in sorted(held):
+        value, goal = held[s] * opens[s], targets.get(s, 0.) * equity
+        if value - goal < 1 and goal > 0:
+            continue
+        qty = held[s] if goal <= 0 else (value - goal) / opens[s]
+        cash += qty * opens[s] * (1 - cost)
+        held[s] -= qty
+        if goal <= 0 or held[s] <= 1e-9:
+            held.pop(s)
+        fills.append(dict(symbol=s, side='SELL', qty=qty, price=opens[s] * (1 - cost)))
+    for s, weight in sorted(targets.items()):
+        spend = min(cash, weight * equity - held.get(s, 0.) * opens[s] * (1 + cost))
+        if spend < 1:
+            continue
+        price = opens[s] * (1 + cost)
+        qty = math.floor(spend / price * 1e6) / 1e6
+        if qty <= 0:
+            continue
+        cash -= qty * price
+        held[s] = held.get(s, 0.) + qty
+        fills.append(dict(symbol=s, side='BUY', qty=qty, price=price))
+    if not math.isfinite(cash) or cash < -1e-9:
+        raise ValueError('Accounting invariant failed')
+    return max(cash, 0.), held, fills

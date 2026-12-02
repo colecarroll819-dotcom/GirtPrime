@@ -30,5 +30,31 @@ class KernelLimitTests(unittest.TestCase):
         self.assertEqual([f['reason'] for f in fills], ['halt'])
 
 
+class RebalanceTests(unittest.TestCase):
+    def test_cash_to_equal_weights_without_costs(self):
+        cash, held, fills = k.rebalance(1000., {}, {'A': .5, 'B': .5}, {'A': 10., 'B': 20.}, 0)
+        self.assertAlmostEqual(held['A'] * 10., 500., places=3)
+        self.assertAlmostEqual(held['B'] * 20., 500., places=3)
+        self.assertAlmostEqual(cash, 0., places=3)
+        self.assertEqual({f['side'] for f in fills}, {'BUY'})
+
+    def test_costs_charged_on_each_side(self):
+        cash, held, _ = k.rebalance(1000., {}, {'A': 1.}, {'A': 10.}, 10)
+        self.assertAlmostEqual(held['A'] * 10. * 1.001, 1000., places=2)
+        cash, held, _ = k.rebalance(cash, held, {}, {'A': 10.}, 10)
+        self.assertEqual(held, {})
+        self.assertAlmostEqual(cash, 1000. / 1.001 * .999, places=2)
+
+    def test_sells_fund_the_switch(self):
+        cash, held, fills = k.rebalance(0., {'A': 100.}, {'B': 1.}, {'A': 10., 'B': 5.}, 0)
+        self.assertEqual([f['side'] for f in fills], ['SELL', 'BUY'])
+        self.assertAlmostEqual(held['B'], 200., places=4)
+        self.assertNotIn('A', held)
+
+    def test_rejects_more_than_fully_invested(self):
+        with self.assertRaises(ValueError):
+            k.rebalance(1000., {}, {'A': .7, 'B': .4}, {'A': 1., 'B': 1.}, 0)
+
+
 if __name__ == '__main__':
     unittest.main()
