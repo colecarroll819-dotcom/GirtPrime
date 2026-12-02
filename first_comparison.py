@@ -1,4 +1,4 @@
-"""Run the first fixed historical comparison using Alpaca market data."""
+"""Run the frozen monthly rotation comparison (rotation_v1) on Alpaca market data."""
 import argparse
 from getpass import getpass
 import os
@@ -7,7 +7,7 @@ import sys
 from tempfile import mkdtemp
 
 from lab import UNIVERSE
-from paired_discovery import compare
+from rotation_lab import compare
 from warehouse import Warehouse
 from warehouse_ingest import alpaca
 
@@ -22,7 +22,7 @@ def run(root, start, end):
     warehouse = Warehouse(root / 'market.sqlite')
     print(f'Downloading daily prices for {len(UNIVERSE)} funds, {start} through {end}.', flush=True)
     batch = alpaca(warehouse, UNIVERSE, start, end, adjustment='all', feed='sip')
-    folder = Path(mkdtemp(prefix='momentum_pair_', dir=root))
+    folder = Path(mkdtemp(prefix='rotation_', dir=root))
     market = folder / 'market_data.csv'
     print('Checking trading dates, prices and data coverage.', flush=True)
     warehouse.bars_csv(batch, market, require_full=True)
@@ -30,9 +30,9 @@ def run(root, start, end):
     cash_batch = alpaca(warehouse, CASH_SYMBOLS, start, end, adjustment='all', feed='sip')
     cash = folder / 'cash_data.csv'
     warehouse.bars_csv(cash_batch, cash)
-    print('Comparing the two rules on the development dates.', flush=True)
+    print('Comparing the rotation contenders with SPY and cash on the development dates.', flush=True)
     compare(market, folder / 'results', cash=cash)
-    return folder / 'results' / 'research_results.html'
+    return folder / 'results' / 'summary.txt'
 
 
 def main():
@@ -49,14 +49,15 @@ def main():
                 parser.exit(1, 'Both credentials are required.\n')
             os.environ[name] = value
     try:
-        dashboard = run('warehouse', args.start, args.end)
+        result = run('warehouse', args.start, args.end)
     except (RuntimeError, ValueError, OSError) as exc:
         reason = str(exc) or type(exc).__name__
         for name in CREDENTIALS:
             if os.environ.get(name):
                 reason = reason.replace(os.environ[name], '[hidden]')
         parser.exit(1, f'Comparison stopped during the last step shown: {reason}\n')
-    print(f'Open the result in your browser:\n{dashboard.resolve().as_uri()}')
+    print('\n' + result.read_text(encoding='utf-8'))
+    print(f'Full results saved in {result.parent.resolve()}')
 
 
 if __name__ == '__main__':

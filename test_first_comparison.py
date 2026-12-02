@@ -10,8 +10,8 @@ from first_comparison import CASH_SYMBOLS, main, run
 
 class FirstComparisonTests(unittest.TestCase):
     def test_collected_batch_to_dashboard(self):
-        start, end = '2019-01-01', '2021-12-31'
-        dates = get_calendar('XNYS', start='2018-12-01', end='2022-02-01').sessions_in_range(start, end)
+        start, end = '2016-01-01', '2021-12-31'
+        dates = get_calendar('XNYS', start='2015-12-01', end='2022-02-01').sessions_in_range(start, end)
 
         def ingest_fixture(w, symbols, start, end, **settings):
             self.assertEqual(settings, {'feed': 'sip', 'adjustment': 'all'})
@@ -21,13 +21,13 @@ class FirstComparisonTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch('first_comparison.alpaca', ingest_fixture):
             dashboard = run(Path(tmp), start, end)
             report = json.loads((dashboard.parent / 'comparison.json').read_text())
-            self.assertTrue(dashboard.is_file())
+            self.assertIn('Decision:', dashboard.read_text())
             self.assertFalse(report['holdout_evaluated'])
             self.assertEqual(len(report['folds']), 6)
 
     def run_fixture(self, tmp, cash_dates=None):
-        start, end = '2019-01-01', '2021-12-31'
-        dates = get_calendar('XNYS', start='2018-12-01', end='2022-02-01').sessions_in_range(start, end)
+        start, end = '2016-01-01', '2021-12-31'
+        dates = get_calendar('XNYS', start='2015-12-01', end='2022-02-01').sessions_in_range(start, end)
         requested = []
 
         def ingest_fixture(w, symbols, start, end, **settings):
@@ -52,7 +52,8 @@ class FirstComparisonTests(unittest.TestCase):
         self.assertNotIn('BIL', requested[0])
         self.assertEqual(report['cash_control']['symbol'], 'BIL')
         self.assertTrue(all(row['cash']['return_pct'] > 0 for row in report['folds']))
-        self.assertEqual(report['protocol'], 'momentum_pair_v2')
+        self.assertEqual(report['protocol'], 'rotation_v1')
+        self.assertEqual(set(report['contenders']), {'rotation', 'core_satellite'})
 
     def test_cash_prices_must_cover_every_tested_date(self):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaisesRegex(ValueError, 'cash'):
