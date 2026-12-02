@@ -33,3 +33,6 @@ First real-data milestone: audit the historical export and run the frozen moment
 
 ## 2026-12-02 first-run readiness
 `first_comparison.py` now prints the reason a run stopped (credentials redacted) and downloads BIL as an interest-earning cash control (`momentum_pair_v2`). Kernel limits are named constants with direct tests. No real-price result yet; next action is unchanged: run `first_comparison.py` locally and review the decision before proposing another variant.
+
+## 2026-12-02 strategy change
+Retired the 20- vs 60-day bracket pair before any real-price run; replaced it with the frozen monthly rotation protocol (`docs/rotation-protocol.md`). Next action: run `first_comparison.py` locally; it prints the rotation summary. Advancing contenders get a fresh-date test, not trading authority.
