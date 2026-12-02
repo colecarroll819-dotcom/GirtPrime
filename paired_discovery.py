@@ -1,5 +1,6 @@
 """Run a frozen first-generation momentum comparison on an audited market export."""
 import argparse
+import json
 from dataclasses import asdict, replace
 from pathlib import Path
 from statistics import mean
@@ -53,6 +54,10 @@ def compare(path, out):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=False)
     publish(out/'comparison.json', report)
+    template = Path(__file__).with_name('research_results.html').read_text(encoding='utf-8')
+    payload = json.dumps(report, allow_nan=False).replace('<', r'\u003c')
+    dashboard = template.replace('application/json">null</script>', f'application/json">{payload}</script>', 1)
+    (out/'research_results.html').write_text(dashboard, encoding='utf-8')
     return report
 
 
