@@ -12,7 +12,7 @@
 <div id="data" hidden><section class="controls"><h2>How the strategies compared</h2><label>Cost per side <select id="cost"></select></label></section>
 <p id="period" class="muted"></p><div class="cards" id="cards"></div>
 <section class="scroll"><table><thead><tr><th>Trading window</th><th>Parent</th><th>Challenger</th><th>SPY</th><th>Cash</th><th>Challenger drawdown</th><th>Closed trades¹</th></tr></thead><tbody id="rows"></tbody></table></section>
-<small>Parent = original rule. Challenger = proposed change. SPY tracks the S&amp;P 500. Cash means holding the starting balance. Drawdown is the largest drop from a previous high. ¹ Counts completed challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
+<small>Parent = original rule. Challenger = proposed change. SPY tracks the S&amp;P 500. Cash means parking the starting balance in BIL, a fund of short-term US Treasury bills that earns interest (practice runs use 0%). Drawdown is the largest drop from a previous high. ¹ Counts completed challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
 <section><h2>Did the advantage depend on 2020?</h2><div id="covid"></div></section><section><h2>Why the challenger advanced or fell short</h2><p>To advance, the new rule must beat each comparison in at least two of three windows and on average, at both cost settings. It must finish at least 20 trades per setting, stay below a 10% drop and avoid a safety stop. Keeping the original simply means the new rule fell short.</p><ul id="checks"></ul></section></div>
 </main><script id="embedded" type="application/json">null</script><script>
 const el=id=>document.getElementById(id);
@@ -21,7 +21,7 @@ function node(tag,value){const n=document.createElement(tag);n.textContent=value
 function pct(value){return value.toFixed(2)+'%'}
 function register(report,label){
   const {protocol,folds,strategies,decision}=report;
-  if(protocol!=='momentum_pair_v1'||report.holdout_evaluated!==false||
+  if(!['momentum_pair_v1','momentum_pair_v2'].includes(protocol)||report.holdout_evaluated!==false||
       !Number.isFinite(report.capital_per_fold)||!Number.isInteger(report.holdout_sessions)||
       !Array.isArray(folds)||folds.length!==6||!Array.isArray(decision.failed_checks)||
       ![strategies.parent.id,strategies.challenger.id].includes(decision.next_research_parent)||
@@ -29,7 +29,7 @@ function register(report,label){
       !folds.every(row=>['start','end'].every(key=>typeof row[key]==='string')&&
         ['parent','challenger','SPY','cash'].every(key=>Number.isFinite(row[key]?.return_pct))&&
         Number.isFinite(row.challenger.max_dd_pct)&&Number.isInteger(row.challenger.trades)))
-    throw Error('Expected a complete momentum_pair_v1 comparison');
+    throw Error('Expected a complete momentum pair comparison');
   reports.push(report);
   el('runs').add(new Option('Run '+reports.length+' · '+label,reports.length-1));
   el('runs').value=reports.length-1;el('runs').hidden=false;showRun();
