@@ -59,6 +59,14 @@ class Integration(unittest.TestCase):
             self.assertEqual(pair['holdout_sessions'], len(dates)-stop)
             self.assertEqual(max(row['end'] for row in pair['folds']), str(dates[stop-1]))
             self.assertFalse(pair['decision']['paper_promotion'])
+            self.assertEqual(pair['data_kind'], 'synthetic')
+            for cost, buckets in pair['period_diagnostics'].items():
+                grouped = sum(bucket['sessions'] for bucket in buckets.values())
+                self.assertEqual(grouped, stop-int(.35*len(dates)))
+                import math
+                for strategy in ('parent', 'challenger', 'SPY'):
+                    expected = math.prod(1+row[strategy]['return_pct']/100 for row in pair['folds'] if row['bps']==cost)
+                    self.assertAlmostEqual(math.prod(b['growth'][strategy] for b in buckets.values()), expected)
             self.assertEqual(pair['challenger_parent_id'], PARENT.id)
             self.assertNotEqual(CHALLENGER.id, PARENT.id)
             import research_discovery as rd
