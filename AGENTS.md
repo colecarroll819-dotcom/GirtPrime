@@ -2,8 +2,13 @@
 
 Objective: build a rigorously validated autonomous trading platform, not an educational demo. Optimize engineering throughput and maintainability first. Keep user-facing reports concise; avoid cosmetic work before core integration.
 
+## Primary research objective
+- Seek long-term net total-return outperformance of the S&P 500, using dividend-adjusted SPY as the investable benchmark and applying realistic costs. Absolute return is the primary objective; volatility, drawdown, tail risk and risk-adjusted performance remain explicit constraints and diagnostics, not substitutes for benchmark outperformance.
+- Test capital utilization, fixed versus adaptive exposure, and passive-plus-active allocation against fully invested SPY, cash (including a realistic interest-bearing control where data permits), and risk-matched passive controls. Idle cash is not itself evidence for increasing risk. Model shared account capital, overlapping positions and costs; no leverage or shorting in this phase.
+- Higher exposure and per-trade risk are authorized for offline experiments only. No increase in real-money risk or execution permissions. Predeclare hypotheses and cost/risk limits, retain negative results, preserve the 549-session holdout, and require independent evidence before promotion. Do not promise benchmark outperformance.
+
 ## Canonical working tree
-- `integration/v0.6` is the consolidation target; until the one-time source import, the branch is a placeholder. After import, use this branch for integration review and merge to main only after CI passes. Earlier PRs #4–9 are historical component snapshots; do not merge them independently over the integrated release.
+- `integration/v0.6` contains the imported canonical source; use this branch for integration review and merge to main only after CI passes. Earlier PRs #4–9 are historical component snapshots; do not merge them independently over the integrated release.
 - Start with `docs/architecture.md` and `docs/next.md`; update them when changing interfaces or safety assumptions. Do not rely on conversational history as the authoritative source of code.
 - Python 3.13; `python -m pip install -r requirements.txt`, then `python -m unittest discover -v`. Run targeted tests while developing and full suite before handoff. CI matrix Linux/Windows; no brokerage credentials in CI.
 - Preserve public interfaces or add explicit migration tests. Use deterministic inputs, versioned manifests, fixed strategy identities and fresh output directories. Prefer small cohesive changes, no duplicative implementations.
