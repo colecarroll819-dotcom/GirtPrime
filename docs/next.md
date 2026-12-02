@@ -28,3 +28,5 @@ v0.6 local integrated suite: 85 tests passed in Python 3.13.5, including three i
 
 ## v0.11 checkpoint
 159 distinct tests passed locally across batches; 25 new cases. Implemented one-shot virtual worker/heartbeat, account-bound activity diagnostics and non-mutating raw-target preview; full managed-to-raw fixture passes. Next P0 is the actual home installation and authenticated provider audit; no substitute synthetic optimization. Then reviewed action feed mapping, continuous separate raw simulation ledger with persistent risk latch, allocator proposal integration, actual paper read-only activity comparison, and scheduler/heartbeat fault drills on Windows. Unattended execution, externally authenticated clocks, real brokerage fill handling, and live orders remain disabled. Remote source import and CI pending.
+
+First real-data milestone: audit the historical export and run the frozen momentum pair described in docs/architecture.md. Record the decision and failed checks before proposing another variant.
