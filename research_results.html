@@ -21,7 +21,7 @@ function node(tag,value){const n=document.createElement(tag);n.textContent=value
 function pct(value){return value.toFixed(2)+'%'}
 function register(report,label){
   const {protocol,folds,strategies,decision}=report;
-  if(protocol!=='momentum_pair_v1'||report.holdout_evaluated!==false||
+  if(!['momentum_pair_v1','momentum_pair_v2'].includes(protocol)||report.holdout_evaluated!==false||
       !Number.isFinite(report.capital_per_fold)||!Number.isInteger(report.holdout_sessions)||
       !Array.isArray(folds)||folds.length!==6||!Array.isArray(decision.failed_checks)||
       ![strategies.parent.id,strategies.challenger.id].includes(decision.next_research_parent)||
@@ -29,7 +29,7 @@ function register(report,label){
       !folds.every(row=>['start','end'].every(key=>typeof row[key]==='string')&&
         ['parent','challenger','SPY','cash'].every(key=>Number.isFinite(row[key]?.return_pct))&&
         Number.isFinite(row.challenger.max_dd_pct)&&Number.isInteger(row.challenger.trades)))
-    throw Error('Expected a complete momentum_pair_v1 comparison');
+    throw Error('Expected a complete momentum pair comparison');
   reports.push(report);
   el('runs').add(new Option('Run '+reports.length+' · '+label,reports.length-1));
   el('runs').value=reports.length-1;el('runs').hidden=false;showRun();

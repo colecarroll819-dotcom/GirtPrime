@@ -73,3 +73,9 @@ class FirstComparisonTests(unittest.TestCase):
         self.assertIn('Missing requested symbol', shown)
         self.assertNotIn('KEY123', shown)
         self.assertNotIn('SECRET456', shown)
+
+
+class DashboardProtocolTests(unittest.TestCase):
+    def test_dashboard_accepts_the_protocol_the_comparison_writes(self):
+        template = (Path(__file__).parent / 'research_results.html').read_text(encoding='utf-8')
+        self.assertIn("'momentum_pair_v2'", template)
