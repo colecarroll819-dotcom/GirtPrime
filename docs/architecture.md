@@ -23,6 +23,8 @@
 | Presentation | *_dashboard, operator_demo | Optional static outputs; no role in trading decisions |
 
 ## Shared execution contract
+Account limits are named constants at the top of `execution_kernel.py`: at most 3 funds, 30% per purchase, 85% invested, no new buys after a 2% daily equity drop, and a permanent halt at a 10% drawdown. Changing any of them is a new research protocol.
+
 All entry decisions are derived from prior completed close; next-open fill proxy, stop-first ambiguous bars, explicit friction, fractional quantity rounding, same position limits. An opening drawdown breach latches a halt even if prices recover intraday. Research liquidates at its scheduled sample end; continuous virtual ledger does not. `lab.simulate` retains prior public metrics/trade shape (maps halt reason to `drawdown_halt`), while persistence preserves its original schema and `halt` reason. The pure kernel has no I/O and copies input positions. Persistent position schema does not store entry dates; research does in memory. No schema migration required in this change. Existing research results are not comparable to v0.6 without rerunning, because gap-halt semantics changed.
 
 ## Actual real-data workflow
@@ -40,3 +42,19 @@ The adjusted-price simulator remains a research proxy. `raw_accounting` is an ex
 
 ## v0.11 integration boundary
 `cycle_worker` coordinates a single offline prepare/execute tick using managed ledger evidence and a local runtime lock; no installed scheduler. `activity_reconcile` performs account-bound, paginated paper GET-only diagnostics against reviewed raw evidence, never importing fills or authorizing orders. `raw_target` freezes reviewed prior-close sleeve weights and produces hypothetical raw-open fills through the central planner and shared opening accounting; it does not advance the reviewed raw ledger. See `docs/operational-integration.md`.
+
+### Active research line: monthly rotation (`rotation_v1`)
+
+`first_comparison.py` now runs `rotation_lab.compare`: two frozen contenders (100% monthly rotation; 60% SPY core plus a 40% rotation slice) against adjusted SPY and BIL cash on the three development folds. Rules and pass criteria are in `docs/rotation-protocol.md`, frozen before any real-price result. Rotation trades through `execution_kernel.rebalance`, a pure target-weight transition beside `advance`; idle cash earns BIL's return. Output is `comparison.json` plus a plain-text `summary.txt` printed to the terminal.
+
+### Retired: first momentum pair
+
+The section below describes the earlier bracket-trading pair. It is kept for its tests and history but is no longer run by `first_comparison.py`.
+
+### First research generation
+
+Run `python paired_discovery.py --market panel.csv --out results_pair_001` on an audited Alpaca SIP all-adjusted warehouse export. The shared discovery loader withholds the final 20% before scoring. Both momentum genomes start each of three chronological development folds with $1,000. The challenger changes the parent's lookback from 20 to 60 sessions. Only the signal changes: `lab.simulate` caps holding time at `min(20, lookback)` sessions, so both rules still sell within 20 sessions, and both keep the 2% stop and 4% target. Expect a small effect; a holding-period test would be a separate, later change. At both 10 and 30 basis points per side, it must beat each of the parent, adjusted SPY buy-and-hold and cash (protocol `momentum_pair_v2`: cash is buy-and-hold of BIL, a Treasury-bill fund downloaded as a separate audited batch the strategies cannot trade; practice runs without it use 0%) in at least two folds and on average. It needs 20 closed trades per cost scenario, drawdown below 10% in every fold and zero halts. Ties retain the parent. The decision selects a parent for further research only. Future mutations informed by these results require fresh evaluation dates.
+
+User-facing results should assume no finance background. Lead with the development stage, what this run demonstrates and the next milestone. Define trading terms alongside the numbers. Synthetic results demonstrate software behavior. Historical results describe the tested dates. Report the compounded daily returns for evaluated 2020 dates and other evaluated dates separately, using the same simulated positions and resetting the return baseline at each fold boundary. This diagnostic does not select a strategy.
+
+From the project directory with dependencies installed, run `python first_comparison.py` (Windows PowerShell: `.\.venv\Scripts\python.exe first_comparison.py`). The command uses local Alpaca environment variables or hidden terminal prompts, downloads the fixed 2016-01-01 through 2026-11-30 market snapshot, audits it and prints the local dashboard link. Each run creates a fresh result directory under warehouse/.

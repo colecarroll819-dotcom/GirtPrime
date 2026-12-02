@@ -26,9 +26,9 @@ def source_hash():
     return {p.name:sha(p.read_bytes()) for p in sorted([*root.glob('*.py'),root/'requirements.txt'])}
 
 
-def discovery(path,out,*,fixture=False):
+def audited_development_panel(path):
     # Snapshot input bytes once, audit and parse the exact same copy.
-    path=Path(path); out=Path(out); payload=path.read_bytes(); h=sha(payload)
+    path=Path(path); payload=path.read_bytes(); h=sha(payload)
     meta=json.loads(Path(str(path)+'.metadata.json').read_text(encoding='utf-8'))
     source=meta.get('source_meta',{})
     if (meta.get('sha256')!=h or meta.get('source')!='alpaca' or not (meta.get('audit') or {}).get('passed')
@@ -41,6 +41,12 @@ def discovery(path,out,*,fixture=False):
         dates,symbols,p=load(frozen)
     n=len(dates); cuts=[int(n*x) for x in (.35,.50,.65,.80)]; stop=cuts[-1]
     dates=dates[:stop]; p={k:v.iloc[:stop].copy() for k,v in p.items()}
+    return dates, symbols, p, cuts, n-stop, h, meta, report
+
+
+def discovery(path,out,*,fixture=False):
+    out = Path(out)
+    dates, symbols, p, cuts, withheld, h, meta, report = audited_development_panel(path)
     # All score/model evaluation receives only the discovery prefix.
     folds=list(zip(cuts[:-1],cuts[1:])); cs=configs(); bps=10; capital=1000.
     calibration=126
@@ -49,7 +55,7 @@ def discovery(path,out,*,fixture=False):
     manifest=dict(status='running',mode='FIXTURE_ONLY' if fixture else 'UNVERIFIED_VENDOR_DISCOVERY',
                   market_sha256=h,market_batch=meta.get('batch'),audit=report,source_files=source_hash(),
                   python=platform.python_version(),packages={'numpy':np.__version__,'pandas':pd.__version__,'scikit-learn':sklearn.__version__},
-                  folds=[[str(dates[a]),str(dates[b-1])] for a,b in folds],holdout_sessions=n-stop,
+                  folds=[[str(dates[a]),str(dates[b-1])] for a,b in folds],holdout_sessions=withheld,
                   holdout_evaluated=False,live_eligible=False,configs=[dict(id=c.id,**asdict(c)) for c in cs],
                   capital=capital,bps=bps,execution='shared_kernel_v1',statistics=dict(blocks=[5,10,20],draws=19999,seed=731,calibration=calibration,method='paired circular blocks, Holm across configs x controls',exploratory=True),selection='median Sharpe; 20 trades, <=10% drawdown, >=2 positive folds, no halts; one per family')
     out.mkdir(parents=True,exist_ok=False); publish(out/'manifest.json',manifest)
