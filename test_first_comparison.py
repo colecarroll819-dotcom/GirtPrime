@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from exchange_calendars import get_calendar
-from first_comparison import run
+from first_comparison import main, run
 
 
 class FirstComparisonTests(unittest.TestCase):
@@ -24,3 +24,19 @@ class FirstComparisonTests(unittest.TestCase):
             self.assertTrue(dashboard.is_file())
             self.assertFalse(report['holdout_evaluated'])
             self.assertEqual(len(report['folds']), 6)
+
+    def test_failure_shows_reason_without_credentials(self):
+        env = {'APCA_API_KEY_ID': 'KEY123', 'APCA_API_SECRET_KEY': 'SECRET456'}
+
+        def fail(*args):
+            raise ValueError('Missing requested symbol (sent KEY123 / SECRET456)')
+
+        with patch.dict('os.environ', env), patch('sys.argv', ['first_comparison.py']), \
+             patch('first_comparison.run', fail), self.assertRaises(SystemExit) as stop, \
+             patch('sys.stderr') as stderr:
+            main()
+        shown = ''.join(call.args[0] for call in stderr.write.call_args_list)
+        self.assertEqual(stop.exception.code, 1)
+        self.assertIn('Missing requested symbol', shown)
+        self.assertNotIn('KEY123', shown)
+        self.assertNotIn('SECRET456', shown)
