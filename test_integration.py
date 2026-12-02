@@ -65,7 +65,7 @@ class Integration(unittest.TestCase):
                 self.assertEqual(grouped, stop-int(.35*len(dates)))
                 import math
                 for strategy in ('parent', 'challenger', 'SPY'):
-                    expected = math.prod(1+row[strategy]['return_pct']/100 for row in pair['folds'] if row['bps']==cost)
+                    expected = math.prod(1+row[strategy]['return_pct']/100 for row in pair['folds'] if row['bps']==int(cost))
                     self.assertAlmostEqual(math.prod(b['growth'][strategy] for b in buckets.values()), expected)
             self.assertEqual(pair['challenger_parent_id'], PARENT.id)
             self.assertNotEqual(CHALLENGER.id, PARENT.id)
