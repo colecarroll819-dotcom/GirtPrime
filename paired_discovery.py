@@ -33,21 +33,34 @@ def decision(rows):
             'failed_checks': failures, 'paper_promotion': False}
 
 
-def compare(path, out):
+def compare(path, out, *, fixture=False):
     dates, symbols, panel, cuts, withheld, digest, meta, _ = audited_development_panel(path)
     strategies = {'parent': PARENT, 'challenger': CHALLENGER}
     signals = {name: scores(panel, genome.config()) for name, genome in strategies.items()}
     rows = []
+    periods = {cost: {key: {'sessions': 0, 'growth': dict.fromkeys(('parent', 'challenger', 'SPY'), 1.)}
+                      for key in ('2020', 'other')} for cost in COSTS}
     for start, end in zip(cuts, cuts[1:]):
         for bps in COSTS:
             row = {'start': str(dates[start]), 'end': str(dates[end-1]), 'bps': bps}
+            curves = {}
             for name, genome in strategies.items():
-                row[name], _, _ = simulate(dates, symbols, panel, genome.config(), signals[name],
-                                           start, end, capital=CAPITAL, bps=bps)
-            row['SPY'], _ = benchmark(panel, start, end, CAPITAL, bps)
+                row[name], curve, _ = simulate(dates, symbols, panel, genome.config(), signals[name],
+                                           start, end, capital=CAPITAL, bps=bps, keep=True)
+                curves[name] = [value for _, value in curve]
+            row['SPY'], curves['SPY'] = benchmark(panel, start, end, CAPITAL, bps)
             row['cash'] = {'return_pct': 0.}
+            previous = dict.fromkeys(curves, CAPITAL)
+            for offset, date in enumerate(dates[start:end]):
+                bucket = periods[bps]['2020' if date.year == 2020 else 'other']
+                bucket['sessions'] += 1
+                for name, curve in curves.items():
+                    bucket['growth'][name] *= curve[offset] / previous[name]
+                    previous[name] = curve[offset]
             rows.append(row)
-    report = {'protocol': 'momentum_pair_v1', 'market_sha256': digest, 'batch': meta.get('batch'),
+    report = {'protocol': 'momentum_pair_v1', 'market_sha256': digest,
+              'data_kind': 'synthetic' if fixture or meta.get('batch') == 'fixture' else 'historical_export',
+              'period_diagnostics': periods, 'batch': meta.get('batch'),
               'source_files': source_hash(), 'capital_per_fold': CAPITAL, 'holdout_sessions': withheld,
               'holdout_evaluated': False, 'strategies': {k: dict(id=v.id, **asdict(v)) for k,v in strategies.items()},
               'challenger_parent_id': PARENT.id, 'folds': rows, 'decision': decision(rows)}
