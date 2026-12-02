@@ -52,6 +52,9 @@ class Integration(unittest.TestCase):
             Path(str(path)+'.metadata.json').write_text(json.dumps(meta)); stop=int(.8*len(dates))
             from paired_discovery import compare, PARENT, CHALLENGER
             pair = compare(path, root/'pair')
+            dashboard = (root/'pair'/'research_results.html').read_text(encoding='utf-8')
+            embedded = dashboard.split('type="application/json">', 1)[1].split('</script>', 1)[0]
+            self.assertEqual(json.loads(embedded), pair)
             self.assertEqual(len(pair['folds']), 6)
             self.assertEqual(pair['holdout_sessions'], len(dates)-stop)
             self.assertEqual(max(row['end'] for row in pair['folds']), str(dates[stop-1]))
