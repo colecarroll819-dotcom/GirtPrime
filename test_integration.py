@@ -50,6 +50,25 @@ class Integration(unittest.TestCase):
             pd.DataFrame(rows,columns=['date','symbol','open','high','low','close','volume']).to_csv(path,index=False)
             meta=dict(source='alpaca',source_meta=dict(start=start,end=end,feed='sip',adjustment='all'),sha256=sha(path.read_bytes()),audit=audit(path,start,end),batch='fixture')
             Path(str(path)+'.metadata.json').write_text(json.dumps(meta)); stop=int(.8*len(dates))
+            from paired_discovery import compare, PARENT, CHALLENGER
+            pair = compare(path, root/'pair')
+            dashboard = (root/'pair'/'research_results.html').read_text(encoding='utf-8')
+            embedded = dashboard.split('type="application/json">', 1)[1].split('</script>', 1)[0]
+            self.assertEqual(json.loads(embedded), pair)
+            self.assertEqual(len(pair['folds']), 6)
+            self.assertEqual(pair['holdout_sessions'], len(dates)-stop)
+            self.assertEqual(max(row['end'] for row in pair['folds']), str(dates[stop-1]))
+            self.assertFalse(pair['decision']['paper_promotion'])
+            self.assertEqual(pair['data_kind'], 'synthetic')
+            for cost, buckets in pair['period_diagnostics'].items():
+                grouped = sum(bucket['sessions'] for bucket in buckets.values())
+                self.assertEqual(grouped, stop-int(.35*len(dates)))
+                import math
+                for strategy in ('parent', 'challenger', 'SPY'):
+                    expected = math.prod(1+row[strategy]['return_pct']/100 for row in pair['folds'] if row['bps']==int(cost))
+                    self.assertAlmostEqual(math.prod(b['growth'][strategy] for b in buckets.values()), expected)
+            self.assertEqual(pair['challenger_parent_id'], PARENT.id)
+            self.assertNotEqual(CHALLENGER.id, PARENT.id)
             import research_discovery as rd
             original=rd.features
             def checked(p): self.assertEqual(len(p['close']),stop); return original(p)
