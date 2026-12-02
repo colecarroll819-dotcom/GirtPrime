@@ -5,14 +5,15 @@
 :root{color-scheme:dark;--bg:#101419;--card:#192127;--edge:#364047;--mute:#aeb8ba;--ink:#f0f2ec;--accent:#ffcf62}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter',system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:28px clamp(16px,4vw,48px) 60px}header,.controls,.cards{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid var(--edge);padding-bottom:18px;justify-content:space-between}b.logo{font-size:20px;letter-spacing:-.06em}.logo span,.accent{color:var(--accent)}small,.muted,th{color:var(--mute)}h1{font-size:clamp(36px,6vw,58px);letter-spacing:-.06em;line-height:1.05;margin:38px 0 12px}h2{font-size:21px;letter-spacing:-.03em}section{margin-top:28px}.panel,article{background:var(--card);border:1px solid var(--edge);border-radius:9px;padding:20px}.panel{border-left:3px solid var(--accent)}.cards{align-items:stretch}.cards article{flex:1 1 150px}article strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:10px;border-bottom:1px solid var(--edge);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{font-size:13px}button,select{font:inherit;border:1px solid var(--edge);border-radius:6px;padding:8px 12px;background:var(--card);color:var(--ink)}button{cursor:pointer;color:var(--accent)}#message{color:#ffc29c}li{margin:5px 0}[hidden]{display:none!important}
 </style></head><body><main>
 <header><b class="logo">GIRT<span>PRIME</span></b><small>Trading research</small></header>
-<h1>Research results</h1><p class="muted">Momentum strategy comparison · Development windows</p>
+<h1>Where GirtPrime stands</h1>
+<section class="panel"><small>Development progress</small><h2 id="stage">The comparison engine is built</h2><p id="proof">We can run two fixed strategies on the same prices, charge trading costs and explain which one advances. The first comparison on actual market history is the next milestone.</p><p><strong>Later milestones</strong> · Check the selected strategy on reserved dates, then observe it with simulated money as new prices arrive.</p></section>
 <div class="controls"><button id="add">Open result files</button><input hidden id="files" type="file" accept=".json" multiple><select hidden id="runs" aria-label="Comparison run"></select></div><p role="status" id="message"></p>
-<section class="panel"><small>Research decision</small><h2 id="verdict">Awaiting the first comparison</h2><p id="detail">Open a comparison.json file from a paired research run. Select several files to switch between runs.</p></section>
-<div id="data" hidden><section class="controls"><h2>Window results</h2><label>Cost per side <select id="cost"></select></label></section>
+<section class="panel"><small>Outcome of this run</small><h2 id="verdict">Awaiting the first comparison</h2><p id="detail">Open a comparison.json file from a paired research run. Select several files to switch between runs.</p></section>
+<div id="data" hidden><section class="controls"><h2>How the strategies compared</h2><label>Cost per side <select id="cost"></select></label></section>
 <p id="period" class="muted"></p><div class="cards" id="cards"></div>
 <section class="scroll"><table><thead><tr><th>Trading window</th><th>Parent</th><th>Challenger</th><th>SPY</th><th>Cash</th><th>Challenger drawdown</th><th>Closed trades¹</th></tr></thead><tbody id="rows"></tbody></table></section>
-<small>¹ Challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
-<section><h2>Selection checks</h2><ul id="checks"></ul></section></div>
+<small>Parent = original rule. Challenger = proposed change. SPY tracks the S&amp;P 500. Cash means holding the starting balance. Drawdown is the largest drop from a previous high. ¹ Counts completed challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
+<section><h2>Did the advantage depend on 2020?</h2><div id="covid"></div></section><section><h2>Why the challenger advanced or fell short</h2><p>To advance, the new rule must beat each comparison in at least two of three windows and on average, at both cost settings. It must finish at least 20 trades per setting, stay below a 10% drop and avoid a safety stop. Keeping the original simply means the new rule fell short.</p><ul id="checks"></ul></section></div>
 </main><script id="embedded" type="application/json">null</script><script>
 const el=id=>document.getElementById(id);
 const reports=[];
@@ -35,13 +36,33 @@ function register(report,label){
 }
 function showRun(){
   const report=reports[el('runs').selectedIndex], s=report.strategies, d=report.decision;
+  const synthetic=report.data_kind==='synthetic'||report.batch==='fixture';
+  el('stage').textContent=synthetic?'Stage 1 · Tested with made-up prices':report.data_kind==='historical_export'?'Stage 2 · Historical comparison completed':'Data source unconfirmed for this older run';
+  el('proof').textContent=synthetic?'These numbers show that the bot can compare two rules and explain its choice. They give us no evidence yet about making money. Next milestone: repeat the test on actual market prices.':report.data_kind==='historical_export'?'These numbers describe the two rules on past prices after estimated trading costs. The next step is to review the result before testing on reserved dates.':'Use a report with a recorded data source to assess progress.';
   el('verdict').textContent=d.next_research_parent===s.challenger.id?'Challenger advances to the next research round':'Parent retained for the next research round';
-  el('detail').textContent='Parent '+s.parent.lookback+' days · Challenger '+s.challenger.lookback+' days · '+report.holdout_sessions+' holdout sessions sealed';
+  el('detail').textContent='Both rules look for rising prices. The original looks back '+s.parent.lookback+' trading days; the challenger looks back '+s.challenger.lookback+'. We reserved '+report.holdout_sessions+' trading days for a later independent check.';
   el('checks').replaceChildren(...(d.failed_checks.length?d.failed_checks:['Challenger passed every research selection check.']).map(x=>node('li',x)));
-  el('cost').replaceChildren(...[10,30].map(x=>new Option(x+' bps',x)));el('data').hidden=false;showCost();
+  el('cost').replaceChildren(...[10,30].map(x=>new Option((x/100).toFixed(2)+'% per buy or sell',x)));el('data').hidden=false;showCost();
 }
 function showCost(){
   const r=reports[el('runs').selectedIndex], folds=r.folds.filter(f=>f.bps===Number(el('cost').value));
+  const box=el('covid');box.replaceChildren();
+  const buckets=r.period_diagnostics?.[el('cost').value];
+  if (!buckets) box.append(node('p','This earlier report did not record daily results by year.'));
+  else {
+    if (r.data_kind==='synthetic'||r.batch==='fixture') box.append(node('p','Practice data only. The 2020 dates here use made-up prices. The actual COVID market test is pending.'));
+    for (const [key,label] of [['2020','2020'],['other','Other tested years combined']]){
+      const b=buckets[key];if(!b?.sessions){box.append(node('p',label+' — no trading days in the tested windows.'));continue}
+      const ret=name=>pct(100*(b.growth[name]-1));
+      box.append(node('p',label+' ('+b.sessions+' trading days): Original '+ret('parent')+' · Challenger '+ret('challenger')+' · SPY '+ret('SPY')));
+    }
+    if(buckets.other.sessions && buckets['2020'].sessions){
+      const leads=b=>b.growth.challenger>b.growth.parent&&b.growth.challenger>b.growth.SPY;
+      const summary=leads(buckets.other)?'Outside 2020, the challenger beat both the original and SPY.':leads(buckets['2020'])?'The challenger beat both comparisons in 2020 only.':'The challenger did not beat both comparisons in either group.';
+      box.append(node('strong',summary));
+    }
+    box.append(node('p','These totals link daily gains and losses within each group. They cover only the dates tested and do not change the selection rules.'));
+  }
   el('period').textContent='Mean net return across three windows · $'+r.capital_per_fold.toLocaleString()+' starting capital per strategy';
   el('cards').replaceChildren(...['parent','challenger','SPY','cash'].map(key=>{
     const card=document.createElement('article');card.append(node('small',key==='SPY'?key:key[0].toUpperCase()+key.slice(1)),node('strong',pct(folds.reduce((v,f)=>v+f[key].return_pct,0)/folds.length)));return card;
