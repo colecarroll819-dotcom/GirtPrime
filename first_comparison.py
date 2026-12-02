@@ -11,6 +11,7 @@ from paired_discovery import compare
 from warehouse import Warehouse
 from warehouse_ingest import alpaca
 
+CASH_SYMBOLS = ('BIL',)  # downloaded separately so strategies can never buy it
 CREDENTIALS = {'APCA_API_KEY_ID': 'Alpaca paper key ID',
                'APCA_API_SECRET_KEY': 'Alpaca paper secret'}
 
@@ -25,8 +26,12 @@ def run(root, start, end):
     market = folder / 'market_data.csv'
     print('Checking trading dates, prices and data coverage.', flush=True)
     warehouse.bars_csv(batch, market, require_full=True)
+    print('Downloading Treasury-bill fund prices for the cash comparison.', flush=True)
+    cash_batch = alpaca(warehouse, CASH_SYMBOLS, start, end, adjustment='all', feed='sip')
+    cash = folder / 'cash_data.csv'
+    warehouse.bars_csv(cash_batch, cash)
     print('Comparing the two rules on the development dates.', flush=True)
-    compare(market, folder / 'results')
+    compare(market, folder / 'results', cash=cash)
     return folder / 'results' / 'research_results.html'
 
 

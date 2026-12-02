@@ -12,7 +12,7 @@
 <div id="data" hidden><section class="controls"><h2>How the strategies compared</h2><label>Cost per side <select id="cost"></select></label></section>
 <p id="period" class="muted"></p><div class="cards" id="cards"></div>
 <section class="scroll"><table><thead><tr><th>Trading window</th><th>Parent</th><th>Challenger</th><th>SPY</th><th>Cash</th><th>Challenger drawdown</th><th>Closed trades¹</th></tr></thead><tbody id="rows"></tbody></table></section>
-<small>Parent = original rule. Challenger = proposed change. SPY tracks the S&amp;P 500. Cash means holding the starting balance. Drawdown is the largest drop from a previous high. ¹ Counts completed challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
+<small>Parent = original rule. Challenger = proposed change. SPY tracks the S&amp;P 500. Cash means parking the starting balance in BIL, a fund of short-term US Treasury bills that earns interest (practice runs use 0%). Drawdown is the largest drop from a previous high. ¹ Counts completed challenger trades. Returns include modeled costs. Each window starts with fresh capital.</small>
 <section><h2>Did the advantage depend on 2020?</h2><div id="covid"></div></section><section><h2>Why the challenger advanced or fell short</h2><p>To advance, the new rule must beat each comparison in at least two of three windows and on average, at both cost settings. It must finish at least 20 trades per setting, stay below a 10% drop and avoid a safety stop. Keeping the original simply means the new rule fell short.</p><ul id="checks"></ul></section></div>
 </main><script id="embedded" type="application/json">null</script><script>
 const el=id=>document.getElementById(id);

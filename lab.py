@@ -123,10 +123,14 @@ def metrics(equity,trades):
         'max_dd_pct':float((1-e/np.maximum.accumulate(e)).max()*100),'trades':len(trades),
         'profit_factor':float(gains/losses) if losses>0 else None,'ending_equity':float(e[-1])}
 
-def benchmark(panel,start,end,capital,bps):
-    cost=bps/10000; c=panel['close'].SPY.iloc[start:end].to_numpy(); entry=panel['open'].SPY.iloc[start]*(1+cost)
+def buy_and_hold(opens,closes,start,end,capital,bps):
+    """Buy at the first open, hold through the closes, sell at the last close."""
+    cost=bps/10000; c=np.asarray(closes[start:end],dtype=float); entry=float(opens[start])*(1+cost)
     e=capital*c/entry; e[-1]*=1-cost
     return metrics([capital,*e],[]),e
+
+def benchmark(panel,start,end,capital,bps):
+    return buy_and_hold(panel['open'].SPY.to_numpy(),panel['close'].SPY.to_numpy(),start,end,capital,bps)
 
 def run(path,out,capital=1000,bps=10,synthetic_data=False):
     if not synthetic_data:
