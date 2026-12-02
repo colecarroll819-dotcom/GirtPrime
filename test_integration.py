@@ -50,6 +50,14 @@ class Integration(unittest.TestCase):
             pd.DataFrame(rows,columns=['date','symbol','open','high','low','close','volume']).to_csv(path,index=False)
             meta=dict(source='alpaca',source_meta=dict(start=start,end=end,feed='sip',adjustment='all'),sha256=sha(path.read_bytes()),audit=audit(path,start,end),batch='fixture')
             Path(str(path)+'.metadata.json').write_text(json.dumps(meta)); stop=int(.8*len(dates))
+            from paired_discovery import compare, PARENT, CHALLENGER
+            pair = compare(path, root/'pair')
+            self.assertEqual(len(pair['folds']), 6)
+            self.assertEqual(pair['holdout_sessions'], len(dates)-stop)
+            self.assertEqual(max(row['end'] for row in pair['folds']), str(dates[stop-1]))
+            self.assertFalse(pair['decision']['paper_promotion'])
+            self.assertEqual(pair['challenger_parent_id'], PARENT.id)
+            self.assertNotEqual(CHALLENGER.id, PARENT.id)
             import research_discovery as rd
             original=rd.features
             def checked(p): self.assertEqual(len(p['close']),stop); return original(p)
