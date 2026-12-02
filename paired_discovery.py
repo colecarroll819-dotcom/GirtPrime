@@ -60,7 +60,7 @@ def compare(path, out, *, fixture=False):
             rows.append(row)
     report = {'protocol': 'momentum_pair_v1', 'market_sha256': digest,
               'data_kind': 'synthetic' if fixture or meta.get('batch') == 'fixture' else 'historical_export',
-              'period_diagnostics': periods, 'batch': meta.get('batch'),
+              'period_diagnostics': {str(cost): buckets for cost, buckets in periods.items()}, 'batch': meta.get('batch'),
               'source_files': source_hash(), 'capital_per_fold': CAPITAL, 'holdout_sessions': withheld,
               'holdout_evaluated': False, 'strategies': {k: dict(id=v.id, **asdict(v)) for k,v in strategies.items()},
               'challenger_parent_id': PARENT.id, 'folds': rows, 'decision': decision(rows)}
