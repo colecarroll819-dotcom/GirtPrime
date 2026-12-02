@@ -40,3 +40,7 @@ The adjusted-price simulator remains a research proxy. `raw_accounting` is an ex
 
 ## v0.11 integration boundary
 `cycle_worker` coordinates a single offline prepare/execute tick using managed ledger evidence and a local runtime lock; no installed scheduler. `activity_reconcile` performs account-bound, paginated paper GET-only diagnostics against reviewed raw evidence, never importing fills or authorizing orders. `raw_target` freezes reviewed prior-close sleeve weights and produces hypothetical raw-open fills through the central planner and shared opening accounting; it does not advance the reviewed raw ledger. See `docs/operational-integration.md`.
+
+### First research generation
+
+Run `python paired_discovery.py --market panel.csv --out results_pair_001` on an audited Alpaca SIP all-adjusted warehouse export. The shared discovery loader withholds the final 20% before scoring. Both momentum genomes start each of three chronological development folds with $1,000. The challenger changes the parent's lookback from 20 to 60 sessions. At both 10 and 30 basis points per side, it must beat each of the parent, adjusted SPY buy-and-hold and cash in at least two folds and on average. It needs 20 closed trades per cost scenario, drawdown below 10% in every fold and zero halts. Ties retain the parent. The decision selects a parent for further research only. Future mutations informed by these results require fresh evaluation dates.
